@@ -1,0 +1,17 @@
+<header class="column pt-4 px-4 mb-3">
+  <h1 class="text-xl font-bold mb-3">Search</h1>
+  <div class="relative mb-4">
+    $icon_search
+    <input type="search" id="searchbar" aria-label="Search" placeholder="Artists, songs, or playlists" autocomplete="off" spellcheck="false">
+    <button type="button" id="clear-search" aria-label="Clear search">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    </button>
+  </div>
+  <nav class="flex gap-x-2">
+    <a href="/" aria-label="Home" class="chip item">$icon_home</a>
+    <a href="#all" class="chip item" attr-id="all" attr-selected="false">All</a>
+    <a href="#artist" class="chip item" attr-id="artist" attr-selected="false">Artists</a>
+    <a href="#music" class="chip item" attr-id="music" attr-selected="false">Music</a>
+    <a href="#playlist" class="chip item" attr-id="playlist" attr-selected="false">Playlists</a>
+  </nav>
+</header>

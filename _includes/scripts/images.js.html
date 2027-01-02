@@ -1,0 +1,35 @@
+export function lazyImages(signal, root = document) {
+  function load(frame) {
+    const img = frame.querySelector('img[data-src]');
+    if (!img) return;
+    img.onload = () => { img.style.display = 'block'; };
+    img.src = img.dataset.src;
+    delete img.dataset.src;
+  }
+
+  const observer = window.IntersectionObserver && new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (entry.intersectionRatio > 0 && entry.target.isConnected) {
+        observer.unobserve(entry.target);
+        load(entry.target);
+      }
+    }
+  }, {threshold: 0.001});
+
+  function observe(root) {
+    for (const img of root.querySelectorAll('img[data-src]')) {
+      if (observer) observer.observe(img.parentElement);
+      else {
+        img.loading = 'lazy';
+        img.style.display = 'block';
+        img.onerror = () => { img.style.display = 'none'; };
+        load(img.parentElement);
+      }
+    }
+  }
+  function reset() { observer?.disconnect(); }
+  signal.addEventListener('abort', reset, {once: true});
+  if (root) observe(root);
+  return {observe, reset};
+}
+

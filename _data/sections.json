@@ -1,0 +1,62 @@
+[
+  {
+    "name": "Music",
+    "src": "https://raw.githubusercontent.com/xmp3/images/justin_bieber/justin_bieber.jpeg",
+    "href": "/music/",
+    "color": "#db148b"
+  },
+  {
+    "name": "Brazilian",
+    "src": "https://raw.githubusercontent.com/xmp3/images/djavan/djavan.jpeg",
+    "href": "/brazilian/",
+    "color": "#1d3163"
+  },
+  {
+    "name": "Pop",
+    "src": "https://raw.githubusercontent.com/xmp3/images/the_weeknd/the_weeknd.jpeg",
+    "href": "/pop/",
+    "color": "#477d95"
+  },
+  {
+    "name": "Rock",
+    "src": "https://raw.githubusercontent.com/xmp3/images/radiohead/radiohead.jpeg",
+    "href": "/rock/",
+    "color": "#e13300"
+  },
+  {
+    "name": "Electronic",
+    "src": "https://raw.githubusercontent.com/xmp3/images/avicii/avicii.jpeg",
+    "href": "/edm/",
+    "color": "#a855f7"
+  },
+  {
+    "name": "Hip Hop",
+    "src": "https://raw.githubusercontent.com/xmp3/images/akon/akon.jpeg",
+    "href": "/hip_hop/",
+    "color": "#777777"
+  },
+  {
+    "name": "Smooth Jazz",
+    "src": "https://raw.githubusercontent.com/xmp3/images/kenny_g/kenny_g.jpeg",
+    "href": "/smooth_jazz/",
+    "color": "#7d4b32"
+  },
+  {
+    "name": "J-Pop Citypop",
+    "src": "https://raw.githubusercontent.com/xmp3/images/miki_matsubara/miki_matsubara.jpeg",
+    "href": "/jpop_citypop/",
+    "color": "#2d46ba"
+  },
+  {
+    "name": "Forró",
+    "src": "https://raw.githubusercontent.com/xmp3/images/tarcisio_do_acordeon/tarcisio_do_acordeon.jpeg",
+    "href": "/forro/",
+    "color": "#e13300"
+  },
+  {
+    "name": "90s Hits",
+    "src": "https://raw.githubusercontent.com/xmp3/images/george_michael/george_michael.jpeg",
+    "href": "/90s/",
+    "color": "#8c67ac"
+  }
+]

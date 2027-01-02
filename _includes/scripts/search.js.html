@@ -1,0 +1,162 @@
+import { lazyImages } from './images.js'
+
+const normalize = text => String(text || '').toLowerCase().normalize('NFD')
+  .replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+
+function closeWord(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  if (a.length !== b.length) return a.slice(i + (a.length > b.length ? 1 : 0)) ===
+    b.slice(i + (a.length < b.length ? 1 : 0));
+  return a.slice(i + 1) === b.slice(i + 1) ||
+    (a[i] === b[i+1] && a[i+1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+}
+
+function indexCatalog(url, collections) {
+  const section = url.split('/').pop().replace(/\.json$/, '');
+  const items = [];
+  for (const [collection, name, type, image, tracks] of collections) {
+    const path = '/' + encodeURIComponent(section) + '/' + encodeURIComponent(collection) + '/';
+    function add(kind, id, title, description, cover) {
+      const key = normalize(title);
+      const text = key + ' ' + normalize(description);
+      items.push({kind, href: id ? path + '#' + id : path, title, description, cover, key, text, words: text.split(' ')});
+    }
+    if (tracks.length) add(type.toLowerCase(), '', name, type, image);
+    for (const [id, title, artist, cover] of tracks) add('music', id, title, artist, cover);
+  }
+  return items;
+}
+
+function filter(items, kind, query) {
+  if (kind !== 'all') items = items.filter(item => item.kind === kind);
+  if (!query) return items;
+  const terms = query.split(' ');
+  const groups = [[], [], [], [], []];
+  for (const item of items) {
+    if (item.key === query) groups[0].push(item);
+    else if (item.key.startsWith(query)) groups[1].push(item);
+    else if (item.key.includes(query)) groups[2].push(item);
+    else if (terms.every(term => item.text.includes(term))) groups[3].push(item);
+    else if (terms.every(term => item.text.includes(term) ||
+      (term.length >= 4 && item.words.some(word => closeWord(term, word))))) groups[4].push(item);
+  }
+  return groups.flat();
+}
+
+function row(item) {
+  const link = document.createElement('a');
+  link.className = 'listitem';
+  link.href = item.href;
+  link.setAttribute('attr-id', item.kind);
+  link.innerHTML = '<div class="absolute size-12 bg-white/10"><img class="fallback-image-img" decoding="async" width="48" height="48" alt=""><svg class="fallback-image-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 2v9.5a2.75 2.75 0 1 1-2.75-2.75H8.5V2H10zm-1.5 8.25H7.25A1.25 1.25 0 1 0 8.5 11.5v-1.25z"></path></svg></div><div class="pl-16 w-full"><div class="truncate primary"></div><div class="truncate secondary"></div></div>';
+  const img = link.querySelector('img');
+  if (item.cover) img.dataset.src = item.cover;
+  if (item.kind === 'artist') {
+    img.classList.add('rounded-full');
+    img.parentElement.classList.add('rounded-full');
+  }
+  link.querySelector('.primary').textContent = item.title;
+  link.querySelector('.secondary').textContent = item.description;
+  return link;
+}
+
+export function mountSearch(signal) {
+  const output = document.querySelector('#collections');
+  const input = document.querySelector('#searchbar');
+  const main = document.querySelector('main');
+  const chips = [...document.querySelectorAll('.chip[attr-id]')];
+  const images = lazyImages(signal, null);
+  const url = output.dataset.url;
+  let catalog, observer, timer, version = 0;
+
+  function status(text) {
+    const label = document.createElement('p');
+    label.setAttribute('role', 'status');
+    label.textContent = text;
+    output.replaceChildren(label);
+    return label;
+  }
+
+  function render(items, scroll) {
+    output.replaceChildren();
+    if (!items.length) {
+      status('No results');
+      return;
+    }
+    let offset = 0;
+    const sentinel = document.createElement('div');
+    sentinel.style.height = '1px';
+    output.append(sentinel);
+    function batch(size) {
+      const nodes = document.createDocumentFragment();
+      const end = Math.min(items.length, offset + size);
+      while (offset < end) nodes.append(row(items[offset++]));
+      images.observe(nodes);
+      sentinel.before(nodes);
+      if (offset === items.length) {
+        sentinel.remove();
+        observer?.disconnect();
+      } else observer.observe(sentinel);
+    }
+    if (window.IntersectionObserver) {
+      observer = new IntersectionObserver(entries => {
+        if (entries.some(e => e.isIntersecting) && sentinel.isConnected) {
+          observer.unobserve(sentinel);
+          batch(24);
+        }
+      }, {rootMargin: '100px'});
+    }
+    batch(observer ? 24 + Math.ceil(scroll / 48) : items.length);
+  }
+
+  async function update(scroll = 0) {
+    clearTimeout(timer);
+    const current = ++version;
+    const selected = chips.find(chip => chip.hash === location.hash);
+    const kind = selected?.getAttribute('attr-id') || 'artist';
+    const query = normalize(input.value);
+    chips.forEach(chip => chip.setAttribute('attr-selected', chip.getAttribute('attr-id') === kind));
+    observer?.disconnect();
+    images.reset();
+    main.scrollTop = 0;
+    if (!catalog) {
+      const spinner = status('');
+      spinner.className = 'spinner';
+      spinner.setAttribute('aria-label', 'Loading');
+      catalog = fetch(url, {signal}).then(response => {
+        if (!response.ok) throw Error('Catalog unavailable');
+        return response.json();
+      }).then(data => indexCatalog(url, data));
+    }
+    try {
+      const items = await catalog;
+      if (!signal.aborted && current === version) render(filter(items, kind, query), scroll);
+    } catch (error) {
+      if (signal.aborted || current !== version) return;
+      catalog = null;
+      const retry = document.createElement('button');
+      retry.textContent = 'Unable to load. Try again';
+      retry.addEventListener('click', () => update(), {once: true});
+      status('').append(retry);
+    }
+  }
+
+  document.querySelector('#clear-search').addEventListener('click', () => {
+    input.value = '';
+    input.focus({preventScroll: true});
+    update();
+  }, {signal});
+
+  input.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => update(), 180);
+  }, {signal});
+  window.addEventListener('hashchange', () => update(), {signal});
+  signal.addEventListener('abort', () => {
+    observer?.disconnect();
+    clearTimeout(timer);
+  }, {once: true});
+  return update(history.state?.scrollTop || 0);
+}

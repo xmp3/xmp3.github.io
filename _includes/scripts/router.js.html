@@ -1,0 +1,145 @@
+export function startRouter(mountPage, cachedPage = () => null) {
+  const path = url => url.pathname + url.search
+  let rendered = path(location)
+  let page = new AbortController()
+  let expanded = false
+  let pending
+
+  async function mount(signal, state) {
+    const input = document.querySelector('#searchbar')
+    if (input && state) input.value = state.query || ''
+    await mountPage(signal, replaceRoute)
+    if (!signal.aborted && state && state.scrollTop) {
+      document.querySelector('main').scrollTop = state.scrollTop
+    }
+  }
+
+  function replaceRoute(route) {
+    history.replaceState(history.state, '', route)
+    rendered = path(location)
+  }
+
+  function remember() {
+    const input = document.querySelector('#searchbar')
+    history.replaceState({
+      ...history.state,
+      query: input ? input.value : '',
+      scrollTop: document.querySelector('main').scrollTop
+    }, '')
+  }
+
+  async function visit(url, push, open = Boolean(history.state?.expanded), refresh = false) {
+    if (pending) pending.abort()
+    if (!refresh && !push && path(url) === rendered && !expanded && !open && !history.state?.playerView) return
+
+    const request = pending = new AbortController()
+    document.body.setAttribute('aria-busy', 'true')
+    let committed = false
+    try {
+      let view = refresh ? null : cachedPage(url, open)
+      open = Boolean(view && open)
+      if (!view) {
+        const response = await fetch(url, { signal: request.signal, mode: 'same-origin' })
+        if (!response.ok || response.redirected) throw Error('Unexpected route')
+        const html = await response.text()
+        if (request.signal.aborted) return
+
+        const template = document.createElement('template')
+        template.innerHTML = html.replace(/<body\b/i, '<div').replace(/<\/body>/i, '</div>')
+        const body = template.content.querySelector('div[data-page]')
+        const title = template.content.querySelector('title')
+        const screen = body?.querySelector('#screen')
+        if (!screen?.querySelector('main') || !title) throw Error('Missing page')
+        view = {title: title.textContent, page: body.dataset.page, children: screen.children}
+      }
+
+      if (push) {
+        if (rendered === path(location)) remember()
+        if (open) history.pushState({expanded:true}, '', url)
+        else if (path(url) === rendered) {
+          history.replaceState({...history.state, playerView:true}, '')
+          history.pushState({playerView:true}, '', url)
+        } else history.pushState({internal:true}, '', url)
+      }
+      expanded = open
+      committed = true
+      page.abort()
+      page = new AbortController()
+      rendered = path(url)
+      const signal = page.signal
+      function display() {
+        if (signal.aborted) return
+        document.title = view.title
+        document.body.dataset.page = view.page
+        document.querySelector('#screen').replaceChildren(...view.children)
+        const main = document.querySelector('main')
+        main.tabIndex = -1
+        main.focus({ preventScroll: true })
+        return mount(signal, history.state)
+      }
+      if (open && push && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if (document.startViewTransition) {
+          const transition = document.startViewTransition(display)
+          const stop = () => transition.skipTransition()
+          const cleanup = () => signal.removeEventListener('abort', stop)
+          signal.addEventListener('abort', stop, {once:true})
+          transition.finished.then(cleanup, cleanup)
+          await transition.updateCallbackDone
+        } else {
+          await display()
+          if (!signal.aborted) document.querySelector('main').animate?.(
+            {transform:['translateY(100%)','translateY(0)'], position:['fixed','fixed'], inset:['0','0']},
+            {duration:220, easing:'cubic-bezier(.17,.7,.24,1)'})
+        }
+      } else await display()
+    } catch (error) {
+      if (request.signal.aborted) return
+      if (committed || !push) location.reload()
+      else location.assign(url)
+    } finally {
+      if (pending === request) {
+        pending = null
+        document.body.removeAttribute('aria-busy')
+      }
+    }
+  }
+
+  if (history.pushState && window.fetch) {
+    history.scrollRestoration = 'manual'
+    document.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey ||
+          event.shiftKey || event.altKey) return
+      const link = event.target.closest('a[href]')
+      if (!link || link.target || link.hasAttribute('download') || link.relList.contains('external')) return
+      const url = new URL(link.href)
+      if (url.origin !== location.origin || !url.pathname.endsWith('/')) return
+      if (path(url) === path(location) && url.hash && !link.classList?.contains('mini-open')) return
+      event.preventDefault()
+      if ((rendered === '/' || rendered === '/library/') && path(url) === rendered && path(location) === rendered) {
+        pending?.abort()
+        document.querySelector('main').scrollTop = 0
+        return
+      }
+      if (url.pathname === '/search/' && rendered === '/search/' && path(location) === '/search/') {
+        if (pending) pending.abort()
+        const input = document.querySelector('#searchbar')
+        input.value = ''
+        if (location.hash) {
+          const oldURL = location.href
+          history.pushState(null, '', url)
+          window.dispatchEvent(new HashChangeEvent('hashchange', {oldURL, newURL: url.href}))
+        } else input.dispatchEvent(new Event('input'))
+        return
+      }
+      visit(url, true, Boolean(link.classList?.contains('mini-open')))
+    })
+    window.addEventListener('refreshplaylist', () => visit(new URL(location.href), false, false, true))
+    window.addEventListener('popstate', () => visit(new URL(location.href), false))
+    window.addEventListener('hashchange', event => {
+      if (path(new URL(event.oldURL)) !== path(new URL(event.newURL))) {
+        event.stopImmediatePropagation()
+      }
+    }, true)
+  }
+  return mount(page.signal, history.state)
+}

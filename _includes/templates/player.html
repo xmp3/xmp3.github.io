@@ -1,0 +1,63 @@
+<div class="flex flex-col justify-between min-h-12 mb-12">
+  <div class="flex items-center justify-center px-6">
+    <figure class="w-full h-full m-0">
+      <div class="relative w-full h-full mx-auto aspect-square rounded-lg bg-white/10">
+        <img id="cover" class="fallback-image-img rounded-lg" alt="" crossorigin="anonymous" decoding="async">
+        $icon_quaver
+      </div>
+      <figcaption class="mt-8 pb-4">
+        <p id="audio-status" role="status" class="text-xs secondary"></p>
+        <div id="lyrics" class="flex items-center h-12 overflow-hidden">
+          <h6 class="text-base leading-tight font-bold line-clamp-2 transition-all duration-300"></h6>
+        </div>
+        <div class="pt-8 flex items-center justify-between gap-2">
+          <div class="flex flex-col flex-1 min-w-0">
+            <div class="overflow-hidden">
+              <h5 id="title" class="font-bold truncate">Title</h5>
+            </div>
+            <div class="overflow-hidden">
+              <span id="artist" class="secondary truncate">Artist</span>
+            </div>
+          </div>
+          <a id="download" class="btn size-10 ml-2 shrink-0 justify-end" aria-label="Download track">
+            $icon_download
+          </a>
+        </div>
+      </figcaption>
+    </figure>
+  </div>
+  <div class="flex flex-col gap-3 px-6">
+    <div>
+      <input id="seekbar" type="range" aria-label="Playback position" min="0" max="1" step="0.1" value="0" disabled>
+      <div class="flex items-center justify-between select-none">
+        <span id="current-duration" class="text-xs secondary">00:00</span>
+        <span id="total-duration" class="text-xs secondary">00:00</span>
+      </div>
+    </div>
+    <div class="flex items-center justify-between">
+      <a href="/$section/" class="btn size-10 justify-start" aria-label="View all collections">
+        $icon_collections
+      </a>
+      <button id="previous" class="btn size-10" aria-label="Previous track">
+        $icon_previous
+      </button>
+      <button id="play-pause" class="btn size-14 rounded-full bg-white text-black" aria-label="Play">
+        $icon_play
+      </button>
+      <button id="next" class="btn size-10" aria-label="Next track">
+        $icon_next
+      </button>
+      <button id="repeat" class="btn size-10 relative justify-end" aria-label="Repeat off" data-repeat="off">
+        $icon_repeat
+      </button>
+    </div>
+    <div class="flex items-center flex-1 gap-1">
+      <button id="volume" class="btn size-10" aria-label="Mute" aria-pressed="false">
+        $icon_sound
+      </button>
+      <input id="volume-control" type="range" aria-label="Volume" min="0" max="100" value="100" class="flex-1 min-w-0">
+      <button type="button" id="share" class="btn size-10 shrink-0 share-track" aria-label="Share track"></button>
+      <button type="button" id="queue" class="btn size-10 shrink-0" aria-haspopup="dialog" aria-label="Queue"></button>
+    </div>
+  </div>
+</div>
